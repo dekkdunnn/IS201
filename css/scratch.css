@@ -6,7 +6,6 @@ body {
 }
 ol {
     font-size: 12px;
-    font-style: bold;
     font-weight: normal;
 }
 a {color: navy;
@@ -18,4 +17,36 @@ a:hover {
 }
 a:visited {
     color: brown;
+}
+
+#header {
+  position: relative;   /* positioning */
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 10px;
+  text-align: center;
+  color: navy;
+  background-color: aliceblue;
+  border-bottom: 4px solid navy;
+}
+
+#header a {
+  margin: 0 8px;
+}
+
+#content {
+  position: relative;   /* positioning */
+  max-width: 900px;
+  margin: 20px auto;
+  padding: 20px;
+  background-color: white;
+}
+
+#footer {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 10px;
+  text-align: center;
+  background-color: aliceblue;
+  border-top: 4px solid navy;
 }
