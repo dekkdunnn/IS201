@@ -3,9 +3,67 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>From-scratch page</title>
+    <link rel="stylesheet" href="css/scratch.css">
+    <script type="module" src="https://public.tableau.com/javascripts/api/tableau.embedding.3.latest.min.js"></script>
 </head>
 <body>
-    
+    <nav>
+        <a href="index.html">Home</a> |
+        <a href="app.html">App</a>
+    </nav>
+
+    <h4 id="top">Cars</h4>
+
+    <iframe class="video"
+    src="https://www.youtube.com/embed/uuKFisUYHPM"
+    title="YouTube video"
+    allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+    referrerpolicy="strict-origin-when-cross-origin"
+    allowfullscreen></iframe>
+
+    <p>The automobile <br>
+    ": a... four-wheeled automotive vehicle designed for passenger transportation <i>and pleasure</i>" (Merriam-Webster, italics added).</p>
+
+    <img src="assets/img/Porsche-Mission-S-Featured-1536x1024.webp" alt="Image of Porsche Mission S" height="200">
+    <img src="assets/img/2026_audi_rs-3_sedan_base_fq_oem_1_600.avif" alt="Image of Audi RS3" height="200">
+    <img src="assets/img/origin-5459.webp" alt="Image of Lancia Stratos" height="200">
+
+    <ul>
+        <li>Dream Cars
+            <ol>
+                <li>Porsche Mission S</li>
+                <li>Audi RS3</li>
+                <li>Lancia Stratos</li>
+            </ol>
+        </li>
+        <li>Fastest Cars by 0-60
+            <ol>
+                <li>Rimac Nevera R (1.66 s)</li>
+                <li>Chevrolet Corvette [C8] ZR1X (1.8 s)</li>
+                <li>Lucid Air Sapphire (1.88 s)</li>
+            </ol>
+        </li>
+        <li>Fastest Cars by Top Speed
+            <ol>
+                <li>SSC Tuatara (282.9 mph)</li>
+                <li>Koenigsegg Agera RS (277.87 mph)</li>
+                <li>Bugatti Veyron 16.4 Super Sport (267.86 mph)</li>
+            </ol>
+        </li>
+    </ul>
+
+    <tableau-viz
+        src="https://public.tableau.com/shared/3R62J33Q5"
+        toolbar="bottom"
+        hide-tabs>
+    </tableau-viz>
+    <br>
+    Return to <a href="#top">Top</a>
+
+<!-- 
+ A live and interactive embedded Tableau graph (not just a picture of one).
+ -->
 </body>
 </html>
+

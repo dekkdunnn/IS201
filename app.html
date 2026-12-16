@@ -1,11 +1,146 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yondering Yeti</title>
+<style>
+:root{--bg:#cfe3f1;--ink:#14324a;--card:#fff;--accent:#c2334d;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f2233;--ink:#e6f2fb;--card:#1b364d;--accent:#ff7d92;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Trebuchet MS",Verdana,sans-serif;padding:16px}
+main{max-width:720px;margin:auto}
+h1{margin:0;font-size:2.2rem;font-family:"Arial Rounded MT Bold","Trebuchet MS",sans-serif}
+p{margin:6px 0 10px}
+#hud{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-weight:bold;margin-bottom:6px}
+#wrap{position:relative}
+canvas{display:block;width:100%;border-radius:18px;border:3px solid var(--ink);touch-action:none}
+#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+#msg div{background:var(--card);border-radius:14px;padding:16px 20px;text-align:center;max-width:85%}
+button{font:bold 1rem "Trebuchet MS",sans-serif;background:var(--accent);color:var(--card);border:0;border-radius:99px;padding:10px 22px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink)}
+</style>
 </head>
 <body>
-    
+<main>
+<h1>Yondering Yeti</h1>
+<p>Swipe snacks from the ski resort and haul them to your cave. Stay out of the patrol’s sight, and watch your footprints: they will follow them.</p>
+<div id="hud"><span id="day"></span><span id="bank"></span><span id="bag"></span><span id="lives"></span></div>
+<div id="wrap">
+<canvas id="c" width="720" height="480" aria-label="Game field"></canvas>
+<div id="msg"><div><p id="text">Move with arrow keys or WASD, or hold your mouse or finger where you want to go. Hide under pine trees. Carrying snacks slows you down.</p><button id="go">Start sneaking</button></div></div>
+</div>
+</main>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),$=id=>document.getElementById(id);
+const CAVE={x:60,y:420,r:48};
+const SNACKS=['🍩','🌭','🍕','🧀','🍪'];
+let yeti,trees,snacks,patrol,prints,day=1,lives=3,banked=0,running=false,keys={},aim=null,last=0,step=0;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function spot(){let p;do{p={x:rnd(30,690),y:rnd(30,450)}}while(dist(p,CAVE)<120);return p}
+const goal=()=>3+day;
+function setup(){
+  yeti={x:CAVE.x,y:CAVE.y,bag:[]};prints=[];banked=0;aim=null;keys={};
+  trees=Array.from({length:9},spot);
+  snacks=Array.from({length:goal()+2},()=>({...spot(),i:SNACKS[Math.random()*SNACKS.length|0]}));
+  patrol=Array.from({length:Math.min(1+day,6)},()=>{let p;do{p=spot()}while(dist(p,CAVE)<260);return{...p,a:0,to:spot(),mode:'walk'}});
+  hud();
+}
+function hud(){
+  $('day').textContent='Day '+day;
+  $('bank').textContent='Stashed '+banked+' of '+goal();
+  $('bag').textContent='Arms: '+(yeti.bag.map(s=>s.i).join('')||'empty');
+  $('lives').textContent='Lives '+'🤍'.repeat(lives);
+}
+const hidden=()=>trees.some(t=>dist(t,yeti)<24);
+function sees(p,o,range){
+  let d=Math.atan2(o.y-p.y,o.x-p.x)-p.a;
+  d=Math.atan2(Math.sin(d),Math.cos(d));
+  return dist(p,o)<range&&Math.abs(d)<.55;
+}
+function end(text,button){running=false;$('text').textContent=text;$('go').textContent=button;$('msg').style.display='flex';$('go').focus()}
+function update(dt){
+  let dx=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0);
+  let dy=(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);
+  if(aim&&!dx&&!dy&&dist(aim,yeti)>5){dx=aim.x-yeti.x;dy=aim.y-yeti.y}
+  const len=Math.hypot(dx,dy),speed=150-yeti.bag.length*22;
+  if(len){
+    const nx=Math.max(14,Math.min(706,yeti.x+dx/len*speed*dt)),ny=Math.max(14,Math.min(466,yeti.y+dy/len*speed*dt));
+    step+=Math.hypot(nx-yeti.x,ny-yeti.y);yeti.x=nx;yeti.y=ny;
+    if(step>22){step=0;prints.push({x:nx,y:ny,life:4})}
+  }
+  prints.forEach(p=>p.life-=dt);prints=prints.filter(p=>p.life>0);
+  if(yeti.bag.length<3){
+    const i=snacks.findIndex(s=>dist(s,yeti)<22);
+    if(i>=0){yeti.bag.push(snacks.splice(i,1)[0]);hud()}
+  }
+  const safe=dist(yeti,CAVE)<CAVE.r;
+  if(safe&&yeti.bag.length){banked+=yeti.bag.length;yeti.bag=[];hud();
+    if(banked>=goal()){day++;return end('Feast secured! The resort is calling in more patrollers.','Start day '+day)}}
+  for(const p of patrol){
+    if(!safe&&!hidden()&&sees(p,yeti,140)){p.mode='chase';p.to={x:yeti.x,y:yeti.y}}
+    else{
+      const found=[...prints].reverse().find(f=>sees(p,f,110));
+      if(found&&p.mode!=='chase'){p.mode='track';p.to={x:found.x,y:found.y}}
+    }
+    if(dist(p,p.to)<8){p.mode='walk';p.to=spot()}
+    p.a=Math.atan2(p.to.y-p.y,p.to.x-p.x);
+    const v={walk:55,track:75,chase:112}[p.mode]*dt;
+    p.x+=Math.cos(p.a)*v;p.y+=Math.sin(p.a)*v;
+    if(!safe&&!hidden()&&dist(p,yeti)<20){
+      lives--;
+      yeti.bag.forEach(s=>snacks.push({...spot(),i:s.i}));
+      yeti={x:CAVE.x,y:CAVE.y,bag:[]};prints=[];aim=null;
+      patrol.forEach(q=>{Object.assign(q,spot(),{mode:'walk'})});
+      hud();
+      if(!lives){const d=day;day=1;lives=3;return end('Caught on day '+d+'. The snacks win this round.','Play again')}
+      return end('Spotted! You dropped your snacks and bolted home.','Sneak out again');
+    }
+  }
+}
+function emoji(e,o,size){x.font=size+'px serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#000';x.fillText(e,o.x,o.y)}
+function circle(o,r,color){x.fillStyle=color;x.beginPath();x.arc(o.x,o.y,r,0,7);x.fill()}
+function draw(){
+  x.fillStyle='#f3f9fd';x.fillRect(0,0,720,480);
+  circle(CAVE,CAVE.r,'#5b6f82');circle(CAVE,28,'#22303d');
+  prints.forEach(p=>circle(p,5,`rgba(70,120,170,${p.life/5})`));
+  snacks.forEach(s=>emoji(s.i,s,24));
+  for(const p of patrol){
+    x.fillStyle=p.mode==='chase'?'rgba(194,51,77,.3)':p.mode==='track'?'rgba(240,150,30,.3)':'rgba(255,205,60,.28)';
+    x.beginPath();x.moveTo(p.x,p.y);x.arc(p.x,p.y,140,p.a-.55,p.a+.55);x.fill();
+    emoji('⛷️',p,30);
+    if(p.mode!=='walk')emoji(p.mode==='chase'?'❗':'❓',{x:p.x,y:p.y-24},18);
+  }
+  // yeti: shaggy body, horns, face
+  const y=yeti;
+  for(let i=0;i<10;i++)circle({x:y.x+Math.cos(i*.63)*12,y:y.y+Math.sin(i*.63)*12},6,'#9fc4dd');
+  circle(y,13,'#dceefa');
+  circle({x:y.x-9,y:y.y-15},4,'#8a6f55');circle({x:y.x+9,y:y.y-15},4,'#8a6f55');
+  circle(y,9,'#4d7598');
+  circle({x:y.x-4,y:y.y-2},2,'#fff');circle({x:y.x+4,y:y.y-2},2,'#fff');
+  trees.forEach(t=>{x.globalAlpha=dist(t,yeti)<30?.6:1;emoji('🌲',t,52)});x.globalAlpha=1;
+}
+function loop(t){
+  const dt=Math.min((t-last)/1000,.05);last=t;
+  if(running)update(dt);
+  draw();requestAnimationFrame(loop);
+}
+$('go').onclick=()=>{
+  if(!running){
+    const resume=$('go').textContent==='Sneak out again';
+    if(!resume)setup();
+    keys={};aim=null;$('msg').style.display='none';running=true;
+  }
+};
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;if(running&&k.startsWith('arrow'))e.preventDefault()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+addEventListener('blur',()=>{keys={};aim=null});
+function point(e){const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*720/r.width,y:(e.clientY-r.top)*480/r.height}}
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);aim=point(e)};
+c.onpointermove=e=>{if(aim)aim=point(e)};
+c.onpointerup=c.onpointercancel=()=>aim=null;
+setup();requestAnimationFrame(loop);
+</script>
 </body>
 </html>

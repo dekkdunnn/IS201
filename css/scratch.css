@@ -1,0 +1,21 @@
+body {
+    font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 15px;
+    color: #000000;
+    background-color: cornflowerblue;
+}
+ol {
+    font-size: 12px;
+    font-style: bold;
+    font-weight: normal;
+}
+a {color: navy;
+text-decoration: none;
+}
+a:hover {
+    font-weight: bold;
+    font-size: 16px;
+}
+a:visited {
+    color: brown;
+}
